@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>프로젝트 일정관리</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --line: #dbe3ef;
+      --line-strong: #b9c8dc;
+      --text: #172033;
+      --muted: #66758f;
+      --accent: #2f6fed;
+      --accent-soft: rgba(47, 111, 237, 0.12);
+      --scheduled: #f7d96a;
+      --active: rgba(47, 111, 237, 0.5);
+      --danger: #d64545;
+      --shadow: 0 18px 40px rgba(31, 52, 92, 0.12);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 10px;
+      --font: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 1180px;
+      font-family: var(--font);
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(47, 111, 237, 0.08), transparent 28%),
+        linear-gradient(180deg, #fbfcff 0%, var(--bg) 100%);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.7fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .hero-card,
+    .panel,
+    .calendar-wrap {
+      background: var(--surface);
+      border: 1px solid rgba(219, 227, 239, 0.9);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .hero-card {
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -120px auto;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(47, 111, 237, 0.12), transparent 68%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    h1 {
+      margin: 18px 0 10px;
+      font-size: 34px;
+      line-height: 1.15;
+    }
+
+    .hero-copy {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+      max-width: 760px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .metric {
+      padding: 18px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 28px;
+      margin-top: 8px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .panel {
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel-header,
+    .calendar-header,
+    .modal-header,
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-title h2,
+    .panel-header h2,
+    .calendar-header h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .panel-header p,
+    .empty-note,
+    .helper,
+    .subtle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .alert-list,
+    .legend,
+    .project-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .alert-card {
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+    }
+
+    .alert-card strong,
+    .project-name {
+      display: block;
+      font-size: 15px;
+    }
+
+    .alert-meta,
+    .project-meta {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend-chip {
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      border: 1px solid rgba(23, 32, 51, 0.08);
+    }
+
+    .calendar-wrap {
+      padding: 24px;
+    }
+
+    .calendar-header {
+      margin-bottom: 18px;
+    }
+
+    .calendar-title {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .calendar-title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn,
+    .primary-btn,
+    .secondary-btn,
+    .icon-btn {
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .nav-btn,
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #ffffff;
+      padding: 12px 18px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(47, 111, 237, 0.22);
+    }
+
+    .secondary-btn {
+      background: #ffffff;
+      color: var(--text);
+      padding: 12px 18px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+    }
+
+    .danger-btn {
+      background: #fff5f5;
+      color: var(--danger);
+      border: 1px solid rgba(214, 69, 69, 0.15);
+    }
+
+    .nav-btn:hover,
+    .primary-btn:hover,
+    .secondary-btn:hover,
+    .icon-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(20, 39, 77, 0.08);
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .weekday {
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .day-cell {
+      min-height: 154px;
+      padding: 12px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .day-cell:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 16px 26px rgba(28, 47, 84, 0.08);
+    }
+
+    .day-cell.other-month {
+      background: #f9fbfd;
+      color: #94a1b6;
+    }
+
+    .day-cell.today {
+      border-color: rgba(47, 111, 237, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(47, 111, 237, 0.18);
+    }
+
+    .day-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .day-number {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+
+    .today .day-number {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .day-add {
+      color: var(--muted);
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+
+    .day-cell:hover .day-add {
+      opacity: 1;
+    }
+
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .project-bar,
+    .project-item {
+      border: none;
+      width: 100%;
+      text-align: left;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 6px 10px 6px 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .project-bar::before,
+    .project-item::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: var(--project-color, var(--accent));
+    }
+
+    .project-bar.scheduled,
+    .project-item.scheduled {
+      background: rgba(247, 217, 106, 0.5);
+    }
+
+    .project-bar.active,
+    .project-item.active {
+      background: rgba(47, 111, 237, 0.14);
+    }
+
+    .project-bar-title {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .project-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .more-count {
+      margin-top: auto;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding-left: 2px;
+    }
+
+    .footer-panel {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .project-list {
+      max-height: 420px;
+      overflow: auto;
+      padding-right: 4px;
+      gap: 10px;
+    }
+
+    .project-item {
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 14px 16px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .project-item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .project-name-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .project-summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .project-summary span {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .badge.scheduled {
+      background: rgba(247, 217, 106, 0.55);
+      color: #755c00;
+    }
+
+    .badge.active {
+      background: rgba(47, 111, 237, 0.14);
+      color: #1d4fb8;
+    }
+
+    .participants {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .participant-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(15, 23, 42, 0.28);
+      backdrop-filter: blur(8px);
+      z-index: 40;
+    }
+
+    .modal.is-open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(780px, 100%);
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+      background: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 28px 64px rgba(17, 33, 58, 0.24);
+      border: 1px solid rgba(219, 227, 239, 0.9);
+      padding: 28px;
+    }
+
+    .modal-header {
+      margin-bottom: 22px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      padding: 12px 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .input:focus,
+    .select:focus {
+      border-color: rgba(47, 111, 237, 0.45);
+      box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.12);
+    }
+
+    .inline-group {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .inline-group .input {
+      flex: 1;
+    }
+
+    .participant-editor {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .participant-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 22px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px 7px 12px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .tag button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+      font-size: 14px;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .toggle input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .color-input {
+      width: 54px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .form-error {
+      min-height: 20px;
+      margin-top: 12px;
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .empty-state {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--line-strong);
+      border-radius: 16px;
+      background: #fbfcff;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <article class="hero-card">
+        <span class="eyebrow">Project Calendar</span>
+        <h1>한 화면에서 프로젝트 일정을 깔끔하게 관리하세요.</h1>
+        <p class="hero-copy">
+          월간 달력에서 날짜를 눌러 프로젝트를 등록하고, 기간 전체에 걸쳐 띠 형태로 일정을 확인할 수 있습니다.
+          마감 하루 전 알림과 상태별 색상으로 업무 진행 흐름을 한눈에 정리해보세요.
+        </p>
+        <div class="hero-metrics">
+          <div class="metric">
+            <span>총 프로젝트</span>
+            <strong id="totalProjects">0</strong>
+          </div>
+          <div class="metric">
+            <span>진행중</span>
+            <strong id="activeProjects">0</strong>
+          </div>
+          <div class="metric">
+            <span>내일 마감</span>
+            <strong id="dueSoonProjects">0</strong>
+          </div>
+        </div>
+      </article>
+
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>임박 알림</h2>
+            <p>알림이 켜진 프로젝트 중 종료 1일 전 항목만 표시합니다.</p>
+          </div>
+        </div>
+        <div id="alertList" class="alert-list"></div>
+        <div class="legend">
+          <div class="legend-item">
+            <span class="legend-chip" style="background: rgba(247, 217, 106, 0.7);"></span>
+            <span>예정 프로젝트는 노란 띠로 표시됩니다.</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-chip" style="background: rgba(47, 111, 237, 0.5);"></span>
+            <span>진행중 프로젝트는 반투명 파란 띠로 표시됩니다.</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="calendar-wrap">
+      <div class="calendar-header">
+        <div class="calendar-title">
+          <div>
+            <h2 id="calendarTitle">2026년 4월</h2>
+            <p id="calendarSubtitle">원하는 날짜를 눌러 프로젝트를 등록하세요.</p>
+          </div>
+        </div>
+        <div class="controls">
+          <button type="button" class="nav-btn" id="prevMonthBtn" aria-label="이전 달">&#10094;</button>
+          <button type="button" class="nav-btn" id="nextMonthBtn" aria-label="다음 달">&#10095;</button>
+          <button type="button" class="secondary-btn" id="todayBtn">오늘로 이동</button>
+          <button type="button" class="primary-btn" id="quickAddBtn">프로젝트 등록</button>
+        </div>
+      </div>
+      <div class="calendar-grid" id="weekdayRow"></div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </section>
+
+    <section class="footer-panel">
+      <article class="panel">
+        <div class="section-title">
+          <div>
+            <h2>전체 프로젝트</h2>
+            <p class="subtle">일정순으로 정렬된 등록 프로젝트 목록입니다.</p>
+          </div>
+        </div>
+        <div id="projectList" class="project-list"></div>
+      </article>
+
+      <article class="panel">
+        <div class="section-title">
+          <div>
+            <h2>사용 안내</h2>
+            <p class="subtle">데스크톱 화면에서 사용하기 좋게 설계되었습니다.</p>
+          </div>
+        </div>
+        <div class="empty-note">
+          날짜 칸을 클릭하면 바로 프로젝트를 추가할 수 있습니다. 한 날짜 안에는 최대 5개의 프로젝트 띠를 보여주고,
+          그보다 많으면 추가 개수를 따로 표시합니다. 참여자는 한 명씩 추가하고, 프로젝트별 포인트 컬러를 지정할 수 있습니다.
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <div class="modal" id="projectModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">프로젝트 등록</h3>
+          <p class="helper" id="modalSubtitle">선택한 날짜에 맞춰 프로젝트 정보를 입력하세요.</p>
+        </div>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="닫기">&times;</button>
+      </div>
+
+      <form id="projectForm">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="projectTag">프로젝트 태그</label>
+            <input class="input" id="projectTag" name="projectTag" type="text" placeholder="예: 디자인, 개발, QA">
+          </div>
+
+          <div class="field full">
+            <label for="projectName">프로젝트 이름</label>
+            <input class="input" id="projectName" name="projectName" type="text" placeholder="예: 신제품 런칭 페이지" required>
+          </div>
+
+          <div class="field">
+            <label for="startDate">시작일</label>
+            <input class="input" id="startDate" name="startDate" type="date" required>
+          </div>
+
+          <div class="field">
+            <label for="endDate">종료일</label>
+            <input class="input" id="endDate" name="endDate" type="date" required>
+          </div>
+
+          <div class="field">
+            <label for="projectStatus">프로젝트 상태</label>
+            <select class="select" id="projectStatus" name="projectStatus">
+              <option value="scheduled">예정</option>
+              <option value="active">진행중</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="projectColor">프로젝트 포인트 컬러</label>
+            <div class="inline-group">
+              <input class="color-input" id="projectColor" name="projectColor" type="color" value="#2f6fed">
+              <p class="helper">띠 왼쪽 포인트 색으로 사용됩니다.</p>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label>참여자</label>
+            <div class="participant-editor">
+              <div class="inline-group">
+                <input class="input" id="participantInput" type="text" placeholder="참여자 이름을 입력하세요">
+                <button type="button" class="secondary-btn" id="addParticipantBtn">추가</button>
+              </div>
+              <div class="participant-tags" id="participantTags"></div>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label class="toggle">
+              <input id="reminderEnabled" name="reminderEnabled" type="checkbox" checked>
+              <span>종료 1일 전 페이지 내 알림 표시</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-error" id="formError"></div>
+
+        <div class="modal-actions">
+          <div class="action-group">
+            <button type="button" class="secondary-btn danger-btn" id="deleteProjectBtn" hidden>삭제</button>
+          </div>
+          <div class="action-group">
+            <button type="button" class="secondary-btn" id="cancelBtn">취소</button>
+            <button type="submit" class="primary-btn">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "project-calendar-single-page";
+      const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const WEEKDAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
+      const MAX_PROJECTS_PER_DAY = 5;
+      const REMINDER_DAYS = 1;
+      const STATUS_META = {
+        scheduled: { label: "예정", className: "scheduled" },
+        active: { label: "진행중", className: "active" }
+      };
+
+      const state = {
+        projects: loadProjects(),
+        currentMonth: startOfMonth(new Date()),
+        selectedDate: toDateInputValue(new Date()),
+        editingProjectId: null,
+        participantDrafts: []
+      };
+
+      const elements = {
+        weekdayRow: document.getElementById("weekdayRow"),
+        calendarGrid: document.getElementById("calendarGrid"),
+        calendarTitle: document.getElementById("calendarTitle"),
+        calendarSubtitle: document.getElementById("calendarSubtitle"),
+        prevMonthBtn: document.getElementById("prevMonthBtn"),
+        nextMonthBtn: document.getElementById("nextMonthBtn"),
+        todayBtn: document.getElementById("todayBtn"),
+        quickAddBtn: document.getElementById("quickAddBtn"),
+        alertList: document.getElementById("alertList"),
+        projectList: document.getElementById("projectList"),
+        totalProjects: document.getElementById("totalProjects"),
+        activeProjects: document.getElementById("activeProjects"),
+        dueSoonProjects: document.getElementById("dueSoonProjects"),
+        projectModal: document.getElementById("projectModal"),
+        closeModalBtn: document.getElementById("closeModalBtn"),
+        cancelBtn: document.getElementById("cancelBtn"),
+        deleteProjectBtn: document.getElementById("deleteProjectBtn"),
+        projectForm: document.getElementById("projectForm"),
+        modalTitle: document.getElementById("modalTitle"),
+        modalSubtitle: document.getElementById("modalSubtitle"),
+        projectTag: document.getElementById("projectTag"),
+        projectName: document.getElementById("projectName"),
+        startDate: document.getElementById("startDate"),
+        endDate: document.getElementById("endDate"),
+        projectStatus: document.getElementById("projectStatus"),
+        projectColor: document.getElementById("projectColor"),
+        reminderEnabled: document.getElementById("reminderEnabled"),
+        participantInput: document.getElementById("participantInput"),
+        addParticipantBtn: document.getElementById("addParticipantBtn"),
+        participantTags: document.getElementById("participantTags"),
+        formError: document.getElementById("formError")
+      };
+
+      init();
+
+      function init() {
+        renderWeekdays();
+        bindEvents();
+        renderAll();
+      }
+
+      function bindEvents() {
+        elements.prevMonthBtn.addEventListener("click", function () {
+          state.currentMonth = addMonths(state.currentMonth, -1);
+          renderCalendar();
+        });
+
+        elements.nextMonthBtn.addEventListener("click", function () {
+          state.currentMonth = addMonths(state.currentMonth, 1);
+          renderCalendar();
+        });
+
+        elements.todayBtn.addEventListener("click", function () {
+          state.currentMonth = startOfMonth(new Date());
+          renderCalendar();
+        });
+
+        elements.quickAddBtn.addEventListener("click", function () {
+          openModal({ date: state.selectedDate });
+        });
+
+        elements.closeModalBtn.addEventListener("click", closeModal);
+        elements.cancelBtn.addEventListener("click", closeModal);
+        elements.projectModal.addEventListener("click", function (event) {
+          if (event.target === elements.projectModal) {
+            closeModal();
+          }
+        });
+
+        document.addEventListener("keydown", function (event) {
+          if (event.key === "Escape" && elements.projectModal.classList.contains("is-open")) {
+            closeModal();
+          }
+        });
+
+        elements.addParticipantBtn.addEventListener("click", addParticipantFromInput);
+        elements.participantInput.addEventListener("keydown", function (event) {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            addParticipantFromInput();
+          }
+        });
+
+        elements.projectForm.addEventListener("submit", function (event) {
+          event.preventDefault();
+          saveProject();
+        });
+
+        elements.deleteProjectBtn.addEventListener("click", deleteCurrentProject);
+      }
+
+      function renderAll() {
+        renderCalendar();
+        renderAlerts();
+        renderProjectList();
+        renderMetrics();
+      }
+
+      function renderWeekdays() {
+        elements.weekdayRow.innerHTML = "";
+        WEEKDAYS.forEach(function (weekday, index) {
+          const cell = document.createElement("div");
+          cell.className = "weekday";
+          cell.textContent = weekday + " / " + WEEKDAYS_KO[index];
+          elements.weekdayRow.appendChild(cell);
+        });
+      }
+
+      function renderCalendar() {
+        const year = state.currentMonth.getFullYear();
+        const month = state.currentMonth.getMonth();
+        elements.calendarTitle.textContent = year + "년 " + (month + 1) + "월";
+        elements.calendarSubtitle.textContent = "날짜를 클릭해 프로젝트를 등록하거나, 일정 띠를 눌러 수정할 수 있습니다.";
+        elements.calendarGrid.innerHTML = "";
+
+        const monthStart = new Date(year, month, 1);
+        const monthEnd = new Date(year, month + 1, 0);
+        const gridStart = new Date(monthStart);
+        gridStart.setDate(monthStart.getDate() - monthStart.getDay());
+
+        const gridEnd = new Date(monthEnd);
+        gridEnd.setDate(monthEnd.getDate() + (6 - monthEnd.getDay()));
+
+        const todayKey = toDateInputValue(new Date());
+
+        for (let date = new Date(gridStart); date <= gridEnd; date = addDays(date, 1)) {
+          const dateKey = toDateInputValue(date);
+          const projects = getProjectsForDate(dateKey);
+          const dayCell = document.createElement("button");
+          dayCell.type = "button";
+          dayCell.className = "day-cell";
+
+          if (date.getMonth() !== month) {
+            dayCell.classList.add("other-month");
+          }
+
+          if (dateKey === todayKey) {
+            dayCell.classList.add("today");
+          }
+
+          dayCell.addEventListener("click", function () {
+            state.selectedDate = dateKey;
+            openModal({ date: dateKey });
+          });
+
+          const top = document.createElement("div");
+          top.className = "day-top";
+
+          const dayNumber = document.createElement("span");
+          dayNumber.className = "day-number";
+          dayNumber.textContent = String(date.getDate());
+
+          const dayAdd = document.createElement("span");
+          dayAdd.className = "day-add";
+          dayAdd.textContent = "등록";
+
+          top.appendChild(dayNumber);
+          top.appendChild(dayAdd);
+
+          const bars = document.createElement("div");
+          bars.className = "bars";
+
+          projects.slice(0, MAX_PROJECTS_PER_DAY).forEach(function (project) {
+            const bar = document.createElement("button");
+            bar.type = "button";
+            bar.className = "project-bar " + STATUS_META[project.status].className;
+            bar.style.setProperty("--project-color", project.color);
+            bar.addEventListener("click", function (event) {
+              event.stopPropagation();
+              openModal({ projectId: project.id });
+            });
+
+            const title = document.createElement("span");
+            title.className = "project-bar-title";
+            title.textContent = project.tag || project.name;
+
+            bar.appendChild(title);
+            bars.appendChild(bar);
+          });
+
+          if (projects.length > MAX_PROJECTS_PER_DAY) {
+            const more = document.createElement("div");
+            more.className = "more-count";
+            more.textContent = "+" + (projects.length - MAX_PROJECTS_PER_DAY) + "개 더 있음";
+            bars.appendChild(more);
+          }
+
+          dayCell.appendChild(top);
+          dayCell.appendChild(bars);
+          elements.calendarGrid.appendChild(dayCell);
+        }
+      }
+
+      function renderAlerts() {
+        const today = startOfDay(new Date());
+        const dueSoon = state.projects
+          .filter(function (project) {
+            if (!project.reminderEnabled) {
+              return false;
+            }
+
+            const end = parseDateInput(project.endDate);
+            const diffDays = Math.round((startOfDay(end) - today) / 86400000);
+            return diffDays === REMINDER_DAYS;
+          })
+          .sort(sortByDateThenName);
+
+        elements.alertList.innerHTML = "";
+
+        if (!dueSoon.length) {
+          elements.alertList.innerHTML = '<div class="empty-state">내일 마감되는 알림 대상 프로젝트가 없습니다.</div>';
+          return;
+        }
+
+        dueSoon.forEach(function (project) {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "alert-card";
+          card.style.cursor = "pointer";
+          card.addEventListener("click", function () {
+            openModal({ projectId: project.id });
+          });
+
+          const title = document.createElement("strong");
+          title.textContent = project.name;
+
+          const meta = document.createElement("div");
+          meta.className = "alert-meta";
+          meta.textContent = "내일 마감 · " + formatDateRange(project.startDate, project.endDate) + " · " + STATUS_META[project.status].label;
+
+          card.appendChild(title);
+          card.appendChild(meta);
+          elements.alertList.appendChild(card);
+        });
+      }
+
+      function renderProjectList() {
+        const list = state.projects.slice().sort(sortByDateThenName);
+        elements.projectList.innerHTML = "";
+
+        if (!list.length) {
+          elements.projectList.innerHTML = '<div class="empty-state">아직 등록된 프로젝트가 없습니다. 달력에서 날짜를 눌러 첫 프로젝트를 추가해보세요.</div>';
+          return;
+        }
+
+        list.forEach(function (project) {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "project-item " + STATUS_META[project.status].className;
+          item.style.setProperty("--project-color", project.color);
+          item.addEventListener("click", function () {
+            openModal({ projectId: project.id });
+          });
+
+          const head = document.createElement("div");
+          head.className = "project-item-head";
+
+          const nameWrap = document.createElement("div");
+          nameWrap.className = "project-name-wrap";
+          if (project.tag) {
+            const tag = document.createElement("span");
+            tag.className = "project-tag-pill";
+            tag.textContent = project.tag;
+            nameWrap.appendChild(tag);
+          }
+
+          const name = document.createElement("strong");
+          name.className = "project-name";
+          name.textContent = project.name;
+
+          const meta = document.createElement("div");
+          meta.className = "project-summary";
+
+          const dateMeta = document.createElement("span");
+          dateMeta.textContent = formatDateRange(project.startDate, project.endDate);
+
+          const participantMeta = document.createElement("span");
+          participantMeta.textContent = "참여자 " + (project.participants.length ? project.participants.length + "명" : "없음");
+
+          meta.appendChild(dateMeta);
+          meta.appendChild(participantMeta);
+
+          nameWrap.appendChild(name);
+          nameWrap.appendChild(meta);
+
+          const badge = document.createElement("span");
+          badge.className = "badge " + STATUS_META[project.status].className;
+          badge.textContent = STATUS_META[project.status].label;
+
+          head.appendChild(nameWrap);
+          head.appendChild(badge);
+          item.appendChild(head);
+
+          const participantBlock = document.createElement("div");
+          participantBlock.className = "participants";
+
+          if (project.participants.length) {
+            project.participants.forEach(function (participant) {
+              const pill = document.createElement("span");
+              pill.className = "participant-pill";
+              pill.textContent = participant;
+              participantBlock.appendChild(pill);
+            });
+          } else {
+            const pill = document.createElement("span");
+            pill.className = "participant-pill";
+            pill.textContent = "참여자 없음";
+            participantBlock.appendChild(pill);
+          }
+
+          item.appendChild(participantBlock);
+          elements.projectList.appendChild(item);
+        });
+      }
+
+      function renderMetrics() {
+        const total = state.projects.length;
+        const active = state.projects.filter(function (project) {
+          return project.status === "active";
+        }).length;
+        const today = startOfDay(new Date());
+        const dueSoon = state.projects.filter(function (project) {
+          const end = parseDateInput(project.endDate);
+          const diffDays = Math.round((startOfDay(end) - today) / 86400000);
+          return project.reminderEnabled && diffDays === REMINDER_DAYS;
+        }).length;
+
+        elements.totalProjects.textContent = String(total);
+        elements.activeProjects.textContent = String(active);
+        elements.dueSoonProjects.textContent = String(dueSoon);
+      }
+
+      function renderParticipantTags() {
+        elements.participantTags.innerHTML = "";
+
+        if (!state.participantDrafts.length) {
+          const empty = document.createElement("p");
+          empty.className = "helper";
+          empty.textContent = "추가된 참여자가 없습니다.";
+          elements.participantTags.appendChild(empty);
+          return;
+        }
+
+        state.participantDrafts.forEach(function (participant, index) {
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = participant;
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.setAttribute("aria-label", participant + " 삭제");
+          removeBtn.textContent = "×";
+          removeBtn.addEventListener("click", function () {
+            state.participantDrafts.splice(index, 1);
+            renderParticipantTags();
+          });
+
+          tag.appendChild(removeBtn);
+          elements.participantTags.appendChild(tag);
+        });
+      }
+
+      function addParticipantFromInput() {
+        const value = elements.participantInput.value.trim();
+        if (!value) {
+          return;
+        }
+
+        if (!state.participantDrafts.includes(value)) {
+          state.participantDrafts.push(value);
+        }
+
+        elements.participantInput.value = "";
+        renderParticipantTags();
+      }
+
+      function openModal(options) {
+        state.editingProjectId = options.projectId || null;
+        elements.formError.textContent = "";
+
+        if (state.editingProjectId) {
+          const project = state.projects.find(function (item) {
+            return item.id === state.editingProjectId;
+          });
+
+          if (!project) {
+            return;
+          }
+
+          state.participantDrafts = project.participants.slice();
+          elements.modalTitle.textContent = "프로젝트 수정";
+          elements.modalSubtitle.textContent = "프로젝트 정보를 수정하거나 삭제할 수 있습니다.";
+          elements.projectTag.value = project.tag || "";
+          elements.projectName.value = project.name;
+          elements.startDate.value = project.startDate;
+          elements.endDate.value = project.endDate;
+          elements.projectStatus.value = project.status;
+          elements.projectColor.value = project.color;
+          elements.reminderEnabled.checked = project.reminderEnabled;
+          elements.deleteProjectBtn.hidden = false;
+        } else {
+          const presetDate = options.date || state.selectedDate || toDateInputValue(new Date());
+          state.participantDrafts = [];
+          elements.modalTitle.textContent = "프로젝트 등록";
+          elements.modalSubtitle.textContent = "선택한 날짜에 맞춰 프로젝트 정보를 입력하세요.";
+          elements.projectForm.reset();
+          elements.projectTag.value = "";
+          elements.projectName.value = "";
+          elements.startDate.value = presetDate;
+          elements.endDate.value = presetDate;
+          elements.projectStatus.value = "scheduled";
+          elements.projectColor.value = "#2f6fed";
+          elements.reminderEnabled.checked = true;
+          elements.deleteProjectBtn.hidden = true;
+        }
+
+        renderParticipantTags();
+        elements.projectModal.classList.add("is-open");
+        elements.projectModal.setAttribute("aria-hidden", "false");
+        setTimeout(function () {
+          elements.projectName.focus();
+        }, 0);
+      }
+
+      function closeModal() {
+        elements.projectModal.classList.remove("is-open");
+        elements.projectModal.setAttribute("aria-hidden", "true");
+        elements.formError.textContent = "";
+      }
+
+      function saveProject() {
+        const payload = {
+          id: state.editingProjectId || createId(),
+          tag: elements.projectTag.value.trim(),
+          name: elements.projectName.value.trim(),
+          participants: state.participantDrafts.slice(),
+          startDate: elements.startDate.value,
+          endDate: elements.endDate.value,
+          reminderEnabled: elements.reminderEnabled.checked,
+          color: elements.projectColor.value,
+          status: elements.projectStatus.value
+        };
+
+        const validationMessage = validateProject(payload);
+        if (validationMessage) {
+          elements.formError.textContent = validationMessage;
+          return;
+        }
+
+        const existingIndex = state.projects.findIndex(function (project) {
+          return project.id === payload.id;
+        });
+
+        if (existingIndex >= 0) {
+          state.projects[existingIndex] = payload;
+        } else {
+          state.projects.push(payload);
+        }
+
+        state.selectedDate = payload.startDate;
+        persistProjects();
+        closeModal();
+        renderAll();
+      }
+
+      function deleteCurrentProject() {
+        if (!state.editingProjectId) {
+          return;
+        }
+
+        state.projects = state.projects.filter(function (project) {
+          return project.id !== state.editingProjectId;
+        });
+        persistProjects();
+        closeModal();
+        renderAll();
+      }
+
+      function validateProject(project) {
+        if (!project.name) {
+          return "프로젝트 이름을 입력해주세요.";
+        }
+
+        if (!project.startDate || !project.endDate) {
+          return "시작일과 종료일을 모두 입력해주세요.";
+        }
+
+        if (project.endDate < project.startDate) {
+          return "종료일은 시작일보다 빠를 수 없습니다.";
+        }
+
+        if (!STATUS_META[project.status]) {
+          return "프로젝트 상태가 올바르지 않습니다.";
+        }
+
+        return "";
+      }
+
+      function getProjectsForDate(dateKey) {
+        return state.projects
+          .filter(function (project) {
+            return project.startDate <= dateKey && project.endDate >= dateKey;
+          })
+          .sort(sortByDateThenName);
+      }
+
+      function sortByDateThenName(a, b) {
+        if (a.startDate !== b.startDate) {
+          return a.startDate.localeCompare(b.startDate);
+        }
+        if (a.endDate !== b.endDate) {
+          return a.endDate.localeCompare(b.endDate);
+        }
+        return a.name.localeCompare(b.name, "ko");
+      }
+
+      function persistProjects() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.projects));
+      }
+
+      function loadProjects() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return [];
+          }
+
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) {
+            return [];
+          }
+
+          return parsed
+            .filter(function (item) {
+              return item && typeof item === "object";
+            })
+            .map(function (item) {
+              return {
+                id: item.id || createId(),
+                tag: String(item.tag || "").trim(),
+                name: String(item.name || "").trim(),
+                participants: Array.isArray(item.participants)
+                  ? item.participants.map(function (value) { return String(value).trim(); }).filter(Boolean)
+                  : [],
+                startDate: normalizeDateValue(item.startDate),
+                endDate: normalizeDateValue(item.endDate),
+                reminderEnabled: Boolean(item.reminderEnabled),
+                color: isHexColor(item.color) ? item.color : "#2f6fed",
+                status: STATUS_META[item.status] ? item.status : "scheduled"
+              };
+            })
+            .filter(function (project) {
+              return project.name && project.startDate && project.endDate && project.endDate >= project.startDate;
+            });
+        } catch (error) {
+          console.error("프로젝트 데이터를 불러오지 못했습니다.", error);
+          return [];
+        }
+      }
+
+      function normalizeDateValue(value) {
+        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+          return "";
+        }
+        return value;
+      }
+
+      function isHexColor(value) {
+        return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+      }
+
+      function createId() {
+        return "project-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      }
+
+      function startOfMonth(date) {
+        return new Date(date.getFullYear(), date.getMonth(), 1);
+      }
+
+      function addMonths(date, amount) {
+        return new Date(date.getFullYear(), date.getMonth() + amount, 1);
+      }
+
+      function addDays(date, amount) {
+        const clone = new Date(date);
+        clone.setDate(clone.getDate() + amount);
+        return clone;
+      }
+
+      function startOfDay(date) {
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      }
+
+      function parseDateInput(value) {
+        const parts = value.split("-").map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function toDateInputValue(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return year + "-" + month + "-" + day;
+      }
+
+      function formatDateRange(startDate, endDate) {
+        const start = parseDateInput(startDate);
+        const end = parseDateInput(endDate);
+        const sameYear = start.getFullYear() === end.getFullYear();
+
+        const startText = start.getFullYear() + "." + String(start.getMonth() + 1).padStart(2, "0") + "." + String(start.getDate()).padStart(2, "0");
+        const endText = (sameYear ? "" : end.getFullYear() + ".") + String(end.getMonth() + 1).padStart(2, "0") + "." + String(end.getDate()).padStart(2, "0");
+        return startText + " - " + endText;
+      }
+    })();
+  </script>
+</body>
+</html>
